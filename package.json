@@ -1,0 +1,9 @@
+{
+  "name": "todoodle-cli",
+  "version": "0.1.0",
+  "private": true,
+  "bin": { "todoodle": "./todoodle" },
+  "type": "module",
+  "scripts": { "start": "node todoodle", "test": "node --test" },
+  "engines": { "node": ">=22.12" }
+}

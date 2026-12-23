@@ -1,0 +1,77 @@
+#!/usr/bin/env node
+import { parseArgs } from 'node:util';
+import { dateKey, localDate, rowsForDay, setStatus, shiftDay } from './tasks.mjs';
+import { add, allRows, change, find, label, load } from './store.mjs';
+import { interactive } from './ui.mjs';
+
+const help = `todoodle                         Open today's interactive list
+todoodle add "Buy milk" [-p]     Add a task (-p or --priority)
+todoodle today | tomorrow | yesterday
+todoodle list                    Print one day
+todoodle open                    Unfinished tasks across all days
+todoodle search "milk"           Search titles across all days
+todoodle done [ID]               Finish a task (omit ID for a picker)
+todoodle start [ID]              Mark in progress
+todoodle undo [ID]               Reopen
+
+Dates: --tomorrow (-t) or --date YYYY-MM-DD for add, list or the TUI.
+Lists: --json for structured output. IDs stay the same after sorting.
+TUI: press ? for shortcuts, q to quit.`;
+
+function main() {
+  const { values, positionals: [cmd, ...args] } = parseArgs({
+    allowPositionals: true,
+    options: {
+      help: { type: 'boolean', short: 'h' }, json: { type: 'boolean' },
+      tomorrow: { type: 'boolean', short: 't' }, date: { type: 'string' },
+      priority: { type: 'boolean', short: 'p' },
+    },
+  });
+  if (values.help || cmd === 'help') return console.log(help);
+  const today = dateKey();
+  const dates = new Map([['today', today], ['tomorrow', shiftDay(today, 1)], ['yesterday', shiftDay(today, -1)]]);
+  const states = new Map([['done', 'done'], ['start', 'doing'], ['undo', 'todo']]);
+  const listing = dates.has(cmd) || ['list', 'search', 'open'].includes(cmd);
+  if (cmd !== undefined && !listing && !states.has(cmd) && cmd !== 'add') throw Error('Unknown command. Try todoodle --help');
+  if (values.priority && cmd !== 'add') throw Error('--priority requires add');
+  if (values.json && !listing) throw Error('--json requires a list command');
+  if (values.tomorrow && values.date !== undefined) throw Error('Choose one date');
+  if ((values.tomorrow || values.date !== undefined) && ![undefined, 'list', 'add'].includes(cmd)) throw Error('Use date options with add, list or the TUI');
+  const day = values.date ?? (values.tomorrow ? dates.get('tomorrow') : dates.get(cmd) ?? today);
+  if (!/^\d{4}-\d\d-\d\d$/.test(day) || dateKey(localDate(day)) !== day) throw Error('Expected a valid YYYY-MM-DD date');
+  if (cmd === 'add') {
+    const task = change(data => add(data, args.join(' '), day, values.priority));
+    return console.log(`Added #${task.number} to ${day}: ${task.title}`);
+  }
+  if (states.has(cmd)) {
+    const status = states.get(cmd);
+    if (!args.length) return interactive(day, status);
+    if (args.length !== 1 || !/^\d+$/.test(args[0])) throw Error('Expected one numeric task ID');
+    const title = change(data => {
+      const row = find(data, args[0]);
+      setStatus(row, status);
+      return row.task.title;
+    });
+    return console.log(`${status} · ${title}`);
+  }
+  if (args.length && cmd !== 'search') throw Error('Unexpected argument. Try todoodle --help');
+  if (!cmd) return interactive(day);
+  const data = load();
+  const query = args.join(' ').trim().toLowerCase();
+  if (cmd === 'search' && !query) throw Error('Enter a search term');
+  const across = cmd === 'search' || cmd === 'open';
+  const rows = across ? allRows(data).filter(r => cmd === 'open' ? r.status !== 'done' : r.task.title.toLowerCase().includes(query))
+    : rowsForDay(data.tasks, day);
+  if (values.json) return console.log(JSON.stringify(rows.map(({ task, root, status, parent }) => ({
+    id: task.number, title: task.title, day: root.day, status, priority: task.priority, parent: parent?.number ?? null,
+  })), null, 2));
+  if (!across) console.log(day);
+  for (const row of rows) console.log((across ? row.root.day + ' ' : '') + label(row));
+  if (!rows.length) console.log('No tasks.');
+}
+
+try { main(); }
+catch (error) {
+  console.error('todoodle:', error.message);
+  process.exitCode = 1;
+}

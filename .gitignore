@@ -1,0 +1,11 @@
+node_modules/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# Local task data when TODOODLE_HOME points inside the project
+tasks.json
+tasks.json.*
