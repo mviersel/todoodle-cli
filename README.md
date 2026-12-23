@@ -1,20 +1,34 @@
 # Todoodle for the terminal
 
+**`tdl` is short for `todoodle`.** Once set up, you can use either name in
+every example below. `tdl` opens the interactive list, and `tdl today` prints
+the same tasks as `todoodle today`.
+
+## Installation
+
 Download the binary for your OS and CPU from [Releases](https://github.com/mviersel/todoodle-cli/releases).
 On Linux or macOS, rename it to `todoodle` and run `chmod +x todoodle`.
 On Windows, rename it to `todoodle.exe`. Put it on your PATH to run it anywhere.
 These binaries include Node.js. The macOS builds are ad hoc signed, and Windows
 builds are unsigned, so your OS may show a security warning.
 
-To run from source, use `./todoodle` with Node.js 22.12+; no runtime dependencies.
+### Enable `tdl`
+
+- **Linux or macOS:** Run `ln -s todoodle tdl` in the directory containing
+  the installed `todoodle` binary.
+- **Windows PowerShell:** Run `Set-Alias tdl todoodle` for the current session.
+  Add the same line to your PowerShell profile (`$PROFILE`) to keep it.
+- **From source:** With Node.js 22.12+, run `npm link` in this repository
+  to install both commands. You can also run `./todoodle` directly without
+  installing any runtime dependencies.
 
 ## Try the same list three ways
 
 ```sh
 todoodle add "Try the picker" -p
-todoodle add "Explore the keyboard shortcuts"
-todoodle today
-todoodle done
+tdl add "Explore the keyboard shortcuts"
+tdl today
+tdl done
 todoodle
 ```
 
