@@ -8,7 +8,9 @@ import { join } from 'node:path';
 function sandbox(t) {
   const dir = mkdtempSync(join(tmpdir(), 'todoodle-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  return (...args) => execFileSync(process.execPath, [join(import.meta.dirname, 'todoodle'), ...args], {
+  const binary = process.env.TODOODLE_BINARY;
+  const entry = binary ? [] : [join(import.meta.dirname, 'todoodle')];
+  return (...args) => execFileSync(binary || process.execPath, [...entry, ...args], {
     env: { ...process.env, TODOODLE_HOME: dir }, encoding: 'utf8', stdio: 'pipe',
   });
 }

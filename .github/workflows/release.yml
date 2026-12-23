@@ -1,0 +1,94 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version to release
+        type: choice
+        required: true
+        options: [patch, minor, major, current]
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            binary: todoodle-linux-x64
+          - runner: ubuntu-24.04-arm
+            binary: todoodle-linux-arm64
+          - runner: macos-15-intel
+            binary: todoodle-macos-x64
+          - runner: macos-15
+            binary: todoodle-macos-arm64
+          - runner: windows-2025
+            binary: todoodle-windows-x64.exe
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.binary }}
+          path: ${{ matrix.binary }}
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: todoodle-*
+          merge-multiple: true
+          path: dist
+      - name: Prepare version and tag
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$BUMP" != current ]]; then
+            npm version "$BUMP" --no-git-tag-version --ignore-scripts
+            git add package.json package-lock.json
+            git commit -m "Release v$(node -p "require('./package.json').version")"
+          fi
+          tag="v$(node -p "require('./package.json').version")"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            git tag "$tag"
+            git push --atomic origin HEAD:refs/heads/main "refs/tags/$tag"
+          elif [[ "$GITHUB_REF_NAME" != "$tag" ]]; then
+            echo "::error::Expected tag $tag for this package version"
+            exit 1
+          fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+      - name: Publish binaries and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum todoodle-* > SHA256SUMS)
+          gh release create "$TAG" dist/* --verify-tag --generate-notes --title "$TAG"

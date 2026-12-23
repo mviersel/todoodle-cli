@@ -2,8 +2,19 @@
   "name": "todoodle-cli",
   "version": "0.1.0",
   "private": true,
-  "bin": { "todoodle": "./todoodle" },
+  "bin": {
+    "todoodle": "./todoodle"
+  },
   "type": "module",
-  "scripts": { "start": "node todoodle", "test": "node --test" },
-  "engines": { "node": ">=22.12" }
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node todoodle",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
 }

@@ -1,7 +1,12 @@
 # Todoodle for the terminal
 
-Node.js 22.12+; no dependencies. Run `./todoodle` from this directory or
-use `todoodle` if it's on your PATH.
+Download the binary for your OS and CPU from [Releases](https://github.com/mviersel/todoodle-cli/releases).
+On Linux or macOS, rename it to `todoodle` and run `chmod +x todoodle`.
+On Windows, rename it to `todoodle.exe`. Put it on your PATH to run it anywhere.
+These binaries include Node.js. The macOS builds are ad hoc signed, and Windows
+builds are unsigned, so your OS may show a security warning.
+
+To run from source, use `./todoodle` with Node.js 22.12+; no runtime dependencies.
 
 ## Try the same list three ways
 
@@ -46,3 +51,20 @@ todoodle open --json | less
 To experiment with a disposable list, start a subshell with
 `(export TODOODLE_HOME="$(mktemp -d)"; todoodle)` or set `TODOODLE_HOME`
 to a dedicated test directory. Run `npm test` for isolated CLI tests.
+
+## Releases
+
+Open **Actions → Release → Run workflow** on `main`. Choose `current` for
+the first `v0.1.0` release, or `patch`, `minor`, or `major` to bump the
+version. After all five builds pass, the workflow pushes the version commit
+(if needed) and tag together, then publishes binaries, SHA256SUMS and generated
+release notes. Repository rules must allow GitHub Actions to push these changes.
+
+Alternatively, push a tag matching the version in `package.json` (for example
+`v0.1.0`). This also works when version changes must go through a pull request.
+If publication fails after a manual run pushes the tag, use the existing tag
+and the run's build artifacts to finish the release. Artifacts expire after one day.
+
+To build locally, use Node.js 26, run `npm ci --ignore-scripts`, then
+`npm run build`. This bundles the CLI with esbuild, creates a native Node.js
+single executable for the current machine and runs the CLI tests against it.
