@@ -82,7 +82,7 @@ export function copy(data, task, day) {
 }
 
 export function label({ task, depth, status }, idWidth = 3) {
-  const mark = { todo: ' ', doing: '-', done: 'x' }[status];
+  const mark = status === 'done' ? 'x' : task.copiedToDays?.length ? '>' : status === 'doing' ? '-' : ' ';
   return `${String(task.number).padStart(idWidth)}  ${'  '.repeat(depth)}[${mark}] ${task.priority ? '!' : ' '} ${task.title}`;
 }
 

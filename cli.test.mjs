@@ -45,6 +45,10 @@ test('IDs survive sorting and status changes', t => {
 test('copies have different IDs; search spans days', t => {
   const run = sandbox(t);
   run('add', '> Read', '--date', '2028-02-28');
+  assert.match(run('list', '--date', '2028-02-28'), /\[>\]   Read/);
+  assert.match(run('list', '--date', '2028-02-29'), /\[ \]   Read/);
+  run('done', '1');
+  assert.match(run('list', '--date', '2028-02-28'), /\[x\]   Read/);
   const rows = JSON.parse(run('search', 'read', '--json'));
   assert.deepEqual(rows.map(r => [r.day, r.id]).sort(), [['2028-02-28', 1], ['2028-02-29', 2]]);
 });

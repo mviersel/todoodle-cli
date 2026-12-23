@@ -40,7 +40,8 @@ finishes task 2 directly. Numbers stay attached to tasks as they move.
 
 With no arguments you stay in the interactive list. Enter starts a new
 task and Enter saves it. Try `t` for a subtask, Space to toggle completion,
-`>` to copy to tomorrow, `l` to see tomorrow and `h` to return. Press `/`
+`>` to copy to tomorrow, `l` to see tomorrow and `h` to return. The original
+shows `[>]` until completed. Press `/`
 to search, `?` for shortcuts, `q` to quit. Esc cancels an edit or closes
 help and stays in the app. Ctrl+C also leaves the app running.
 
