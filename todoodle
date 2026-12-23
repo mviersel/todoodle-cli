@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { dateKey, localDate, rowsForDay, setStatus, shiftDay } from './tasks.mjs';
-import { add, allRows, change, find, label, load } from './store.mjs';
+import { add, allRows, change, find, listLines, load } from './store.mjs';
 import { interactive } from './ui.mjs';
 
 const help = `todoodle                         Open today's interactive list
@@ -66,7 +66,7 @@ function main() {
     id: task.number, title: task.title, day: root.day, status, priority: task.priority, parent: parent?.number ?? null,
   })), null, 2));
   if (!across) console.log(day);
-  for (const row of rows) console.log((across ? row.root.day + ' ' : '') + label(row));
+  for (const line of listLines(rows, across)) console.log(line);
   if (!rows.length) console.log('No tasks.');
 }
 

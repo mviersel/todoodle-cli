@@ -4,6 +4,20 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { listLines } from './store.mjs';
+
+test('titles and trailing note indicators align across priorities and ID widths', () => {
+  const row = (number, title, notes, priority) => ({ task: { number, title, notes, priority }, depth: 0, status: 'todo' });
+  assert.deepEqual(listLines([
+    row(1, 'Read', 'First line\nSecond line'), row(1000, 'Write', 'draft', true),
+    row(3, 'Walk', ' \n '), row(4, 'Run'),
+  ]), [
+    '   1  [ ]   Read   ✎',
+    '1000  [ ] ! Write  ✎',
+    '   3  [ ]   Walk',
+    '   4  [ ]   Run',
+  ]);
+});
 
 function sandbox(t) {
   const dir = mkdtempSync(join(tmpdir(), 'todoodle-'));

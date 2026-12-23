@@ -27,7 +27,15 @@ finishes task 2 directly. Numbers stay attached to tasks as they move.
 With no arguments you stay in the interactive list. Enter starts a new
 task and Enter saves it. Try `t` for a subtask, Space to toggle completion,
 `>` to copy to tomorrow, `l` to see tomorrow and `h` to return. Press `/`
-to search, `?` for shortcuts, `q` to quit. Rename with `e` and Backspace.
+to search, `?` for shortcuts, `q` to quit. Esc cancels an edit or closes
+help and stays in the app. Ctrl+C also leaves the app running.
+
+`✎` in the right-hand column means a task has notes. Use `e` for a quick rename.
+**Shift+E** opens the selected task with the
+cursor in its notes. Use Tab to switch between notes and title, arrow keys
+to move, Enter for a new note line, Ctrl+S to save, or Esc to discard.
+While editing, `q` types a letter.
+
 Completing or reopening a parent also updates its children.
 
 ```sh

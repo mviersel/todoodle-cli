@@ -81,7 +81,15 @@ export function copy(data, task, day) {
   numberCopy(data.tasks.at(-1));
 }
 
-export function label({ task, depth, status }) {
+export function label({ task, depth, status }, idWidth = 3) {
   const mark = { todo: ' ', doing: '-', done: 'x' }[status];
-  return `${String(task.number).padStart(3)}  ${'  '.repeat(depth)}[${mark}] ${task.priority ? '! ' : ''}${task.title}`;
+  return `${String(task.number).padStart(idWidth)}  ${'  '.repeat(depth)}[${mark}] ${task.priority ? '!' : ' '} ${task.title}`;
+}
+
+export function listLines(rows, across) {
+  const width = rows.reduce((max, r) => Math.max(max, String(r.task.number).length), 3);
+  const lines = rows.map(row => (across ? row.root.day + ' ' : '') + label(row, width));
+  const end = lines.reduce((max, line) => Math.max(max, [...line].length), 0);
+  return lines.map((line, i) => rows[i].task.notes?.trim()
+    ? line + ' '.repeat(end - [...line].length + 2) + '✎' : line);
 }

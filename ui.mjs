@@ -6,15 +6,79 @@ import { add, allRows, change, copy, find, label, load, titleOf } from './store.
 const shortcuts = [
   'j/k or ↑↓   Select task', 'h/l or ←→   Change day', 'g           Today',
   'Enter       Add task', 't           Add subtask', 'e           Rename',
+  'Shift+E     Edit notes and title (✎ = has notes)',
   'Space / x   Complete or reopen', '-           In progress', '!           Toggle priority',
   '>           Copy to next day', 'd           Delete with confirmation',
   '/           Search all days', 'Esc         Cancel', 'q           Quit',
 ];
 
+function detailsEditor(task) {
+  const fields = [task.title, ...(task.notes ?? '').split(/\r?\n/)].map(s => [...s]);
+  let line = 1, col = fields[1].length;
+
+  function render(width, height) {
+    const start = Math.max(0, line - height + 1);
+    return fields.slice(start, start + height).map((chars, i) => {
+      const n = start + i;
+      const label = n === 0 ? 'Title: ' : n === 1 ? 'Notes: ' : '       ';
+      const visible = chars.slice();
+      if (n === line) visible.splice(col, 0, '▏');
+      const left = n === line ? Math.max(0, col - width + 12) : 0;
+      return '  ' + label + visible.slice(left).join('').replace(/[\x00-\x1f\x7f-\x9f]/g, ' ');
+    });
+  }
+
+  function edit(ch, key) {
+    const chars = fields[line];
+    const move = n => {
+      line = n;
+      col = Math.min(col, fields[line].length);
+    };
+    if (key.ctrl && key.name === 's') {
+      const title = titleOf(fields[0].join(''));
+      const notes = fields.slice(1).map(row => row.join('')).join('\n');
+      change(db => {
+        const current = find(db, task.number).task;
+        if (current.title !== task.title || current.notes !== task.notes)
+          throw Error('Task changed elsewhere. Esc to cancel and reopen.');
+        current.title = title;
+        current.notes = notes.trim() ? notes : '';
+      });
+      return true;
+    }
+    if (key.name === 'tab') move(line ? 0 : 1);
+    else if (key.name === 'up' && line) move(line - 1);
+    else if (key.name === 'down' && line + 1 < fields.length) move(line + 1);
+    else if (key.name === 'home') col = 0;
+    else if (key.name === 'end') col = chars.length;
+    else if (key.name === 'left' && col) col--;
+    else if (key.name === 'right' && col < chars.length) col++;
+    else if (key.name === 'return' || key.name === 'enter') {
+      if (line) fields.splice(line + 1, 0, chars.splice(col));
+      line++;
+      col = 0;
+    } else if (key.name === 'backspace') {
+      if (col) chars.splice(--col, 1);
+      else if (line > 1) {
+        fields.splice(line--, 1);
+        col = fields[line].length;
+        fields[line] = fields[line].concat(chars);
+      }
+    } else if (key.name === 'delete') {
+      if (col < chars.length) chars.splice(col, 1);
+      else if (line && fields[line + 1]) fields[line] = chars.concat(fields.splice(line + 1, 1)[0]);
+    } else if (ch && !key.ctrl && !key.meta && !/[\x00-\x1f\x7f-\x9f]/.test(ch)) {
+      chars.splice(col, 0, ...ch);
+      col += [...ch].length;
+    }
+  }
+  return { render, edit };
+}
+
 export function interactive(day, picker) {
   if (!stdin.isTTY || !stdout.isTTY) throw Error('Interactive mode needs a terminal. Try todoodle today or pass a task ID.');
   let data = load();
-  let selected, mode = '', text = '', message = '', rows, index;
+  let selected, mode = '', text = '', message = '', rows, index, details;
   const across = () => picker || mode === 'Search';
   const paint = (code, line) => process.env.NO_COLOR === undefined ? `\x1b[${code}m${line}\x1b[0m` : line;
   const accent = line => paint('1;36', line);
@@ -28,22 +92,29 @@ export function interactive(day, picker) {
     index = Math.max(0, rows.findIndex(r => r.task.number === selected));
     selected = rows[index]?.task.number;
     const height = stdout.rows;
-    const rule = dim('─'.repeat(Math.max(1, Math.min(88, stdout.columns - 4))));
+    const width = Math.max(1, Math.min(88, stdout.columns - 4));
+    const rule = dim('─'.repeat(width));
+    const idWidth = rows.reduce((max, r) => Math.max(max, String(r.task.number).length), 3);
     const title = action || (mode === 'Search' ? 'All days' : (day === dateKey() ? 'Today · ' : '') + day);
     const lines = ['', `  ${accent('todoodle')}   ${title}   ${dim(`${rows.length} tasks`)}`, '  ' + rule];
     const size = Math.max(1, height - 8);
     const offset = Math.max(0, Math.min(index - Math.floor(size / 2), rows.length - size));
-    if (mode === 'Help') lines.push(...shortcuts.map(s => '  ' + s));
+    if (details) lines.push(...details.render(stdout.columns, size));
+    else if (mode === 'Help') lines.push(...shortcuts.map(s => '  ' + s));
     else if (!rows.length) lines.push(dim(across() ? '  No matching tasks.' : '  Nothing here yet. Press Enter to add a task.'));
     else for (const row of rows.slice(offset, offset + size)) {
-      const line = (across() ? row.root.day + '  ' : '') + label(row);
+      const titleLine = (across() ? row.root.day + '  ' : '') + label(row, idWidth);
+      // Position by terminal column so wide characters don't shift the pencil.
+      const note = row.task.notes?.trim() ? '  ✎' : '';
+      const line = titleLine + `\x1b[${width}G\x1b[K` + note;
       lines.push(row.task.number === selected ? accent('› ' + line) : '  ' + (row.status === 'done' ? dim(line) : line));
     }
     while (lines.length < height - 4) lines.push('');
     lines.push('  ' + rule);
-    const hint = picker ? '↑↓ select   Enter confirm   Esc cancel'
-      : 'Enter add   Space toggle   h/l day   / search   ? help   q quit';
-    const prompt = mode === 'Help' ? 'Press ? or Esc to return'
+    const hint = picker ? '↑↓ select   Enter confirm   q quit'
+      : 'Enter add   E notes   Space toggle   h/l day   / search   ? help   q quit';
+    const prompt = details ? 'Tab title/notes   Enter newline   Ctrl+S save   Esc cancel'
+      : mode === 'Help' ? 'Press ? or Esc to return'
       : mode === 'Delete' ? 'Delete task and its subtasks? y/N'
       : mode ? `${mode}: ${text}▏` : hint;
     lines.push('  ' + accent(prompt), '  ' + message);
@@ -63,11 +134,16 @@ export function interactive(day, picker) {
     message = '';
     const name = key.name;
     const row = rows[index];
-    if (key.ctrl && name === 'c') return quit();
+    if (key.ctrl && name === 'c') return;
     if (name === 'escape' || mode === 'Help') {
-      if (!mode) return quit();
+      details = undefined;
       mode = '';
       text = '';
+    } else if (details) {
+      if (details.edit(ch, key)) {
+        details = undefined;
+        message = 'Task saved';
+      }
     } else if (mode === 'Delete') {
       if (ch === 'y') change(db => {
         const { siblings, task } = find(db, selected);
@@ -105,6 +181,7 @@ export function interactive(day, picker) {
       if (ch === 't') mode = 'Subtask';
       if (ch === 'd' || name === 'delete') mode = 'Delete';
       if (ch === 'e') { mode = 'Rename'; text = row.task.title; }
+      if (ch === 'E') details = detailsEditor(row.task);
       if ([' ', 'x', '-', '!', '>'].includes(ch)) change(db => {
         const current = find(db, selected);
         if (ch === '!') current.task.priority = !current.task.priority;
