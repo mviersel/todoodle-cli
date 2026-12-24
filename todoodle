@@ -16,7 +16,7 @@ todoodle undo [ID]               Reopen
 
 Dates: --tomorrow (-t) or --date YYYY-MM-DD for add, list or the TUI.
 Lists: --json for structured output. IDs stay the same after sorting.
-TUI: press ? for shortcuts, q to quit.`;
+TUI: press i to toggle task IDs, ? for shortcuts, q to quit.`;
 
 function main() {
   const { values, positionals: [cmd, ...args] } = parseArgs({

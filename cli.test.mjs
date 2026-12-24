@@ -4,7 +4,13 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { listLines } from './store.mjs';
+import { label, listLines } from './store.mjs';
+
+test('hiding IDs removes the column but preserves subtask indentation', () => {
+  const row = { task: { number: 42, title: 'Read' }, depth: 1, status: 'todo' };
+  assert.equal(label(row), '  [ ]   Read');
+  assert.equal(label(row, 3), ' 42    [ ]   Read');
+});
 
 test('titles and trailing note indicators align across priorities and ID widths', () => {
   const row = (number, title, notes, priority) => ({ task: { number, title, notes, priority }, depth: 0, status: 'todo' });

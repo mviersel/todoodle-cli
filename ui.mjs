@@ -1,7 +1,7 @@
 import { emitKeypressEvents } from 'node:readline';
 import { stdin, stdout } from 'node:process';
 import { dateKey, rowsForDay, setStatus, shiftDay } from './tasks.mjs';
-import { add, allRows, change, copy, find, label, load, titleOf } from './store.mjs';
+import { add, allRows, change, copy, find, idColumnWidth, label, load, titleOf } from './store.mjs';
 
 const shortcuts = [
   'j/k or ↑↓   Select task', 'h/l or ←→   Change day', 'g           Today',
@@ -9,7 +9,7 @@ const shortcuts = [
   'Shift+E     Edit notes and title (✎ = has notes)',
   'Space / x   Complete or reopen', '-           In progress', '!           Toggle priority',
   '>           Copy to next day', 'd           Delete with confirmation',
-  '/           Search all days', 'Esc         Cancel', 'q           Quit',
+  '/           Search all days', 'i           Show or hide task IDs', 'Esc         Cancel', 'q           Quit',
 ];
 
 function detailsEditor(task) {
@@ -78,6 +78,7 @@ function detailsEditor(task) {
 export function interactive(day, picker) {
   if (!stdin.isTTY || !stdout.isTTY) throw Error('Interactive mode needs a terminal. Try todoodle today or pass a task ID.');
   let data = load();
+  let showIds = false;
   let selected, mode = '', text = '', message = '', rows, index, details;
   const across = () => picker || mode === 'Search';
   const paint = (code, line) => process.env.NO_COLOR === undefined ? `\x1b[${code}m${line}\x1b[0m` : line;
@@ -94,7 +95,7 @@ export function interactive(day, picker) {
     const height = stdout.rows;
     const width = Math.max(1, Math.min(88, stdout.columns - 4));
     const rule = dim('─'.repeat(width));
-    const idWidth = rows.reduce((max, r) => Math.max(max, String(r.task.number).length), 3);
+    const idWidth = showIds ? idColumnWidth(rows) : 0;
     const title = action || (mode === 'Search' ? 'All days' : (day === dateKey() ? 'Today · ' : '') + day);
     const lines = ['', `  ${accent('todoodle')}   ${title}   ${dim(`${rows.length} tasks`)}`, '  ' + rule];
     const size = Math.max(1, height - 8);
@@ -111,7 +112,7 @@ export function interactive(day, picker) {
     }
     while (lines.length < height - 4) lines.push('');
     lines.push('  ' + rule);
-    const hint = picker ? '↑↓ select   Enter confirm   q quit'
+    const hint = picker ? '↑↓ select   Enter confirm   i IDs   q quit'
       : 'Enter add   E notes   Space toggle   h/l day   / search   ? help   q quit';
     const prompt = details ? 'Tab title/notes   Enter newline   Ctrl+S save   Esc cancel'
       : mode === 'Help' ? 'Press ? or Esc to return'
@@ -166,6 +167,7 @@ export function interactive(day, picker) {
       } else if (name === 'backspace') text = [...text].slice(0, -1).join('');
       else if (ch && !key.ctrl && !key.meta && !/[\x00-\x1f\x7f-\x9f]/.test(ch)) text += ch;
     } else if (ch === 'q') return quit();
+    else if (ch === 'i') showIds = !showIds;
     else if (picker) {
       if (name === 'return' && row) {
         change(db => setStatus(find(db, selected), picker));

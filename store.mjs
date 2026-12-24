@@ -81,13 +81,18 @@ export function copy(data, task, day) {
   numberCopy(data.tasks.at(-1));
 }
 
-export function label({ task, depth, status }, idWidth = 3) {
+export function label({ task, depth, status }, idWidth = 0) {
   const mark = status === 'done' ? 'x' : task.copiedToDays?.length ? '>' : status === 'doing' ? '-' : ' ';
-  return `${String(task.number).padStart(idWidth)}  ${'  '.repeat(depth)}[${mark}] ${task.priority ? '!' : ' '} ${task.title}`;
+  const id = idWidth ? String(task.number).padStart(idWidth) + '  ' : '';
+  return `${id}${'  '.repeat(depth)}[${mark}] ${task.priority ? '!' : ' '} ${task.title}`;
+}
+
+export function idColumnWidth(rows) {
+  return rows.reduce((max, r) => Math.max(max, String(r.task.number).length), 3);
 }
 
 export function listLines(rows, across) {
-  const width = rows.reduce((max, r) => Math.max(max, String(r.task.number).length), 3);
+  const width = idColumnWidth(rows);
   const lines = rows.map(row => (across ? row.root.day + ' ' : '') + label(row, width));
   const end = lines.reduce((max, line) => Math.max(max, [...line].length), 0);
   return lines.map((line, i) => rows[i].task.notes?.trim()

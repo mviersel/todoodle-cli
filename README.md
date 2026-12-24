@@ -35,8 +35,10 @@ todoodle
 `add` is a subcommand, the quoted title is one argument, and `-p` is
 short for `--priority`. `today` prints the list and returns to your shell.
 `done` opens a picker: choose with j/k or arrows and confirm with Enter.
-If you already know the number in the left column, `todoodle done 2`
-finishes task 2 directly. Numbers stay attached to tasks as they move.
+Press `i` in the interactive list or picker to show or hide task IDs.
+IDs start hidden each session. Printed lists like `tdl list` always show
+them. Use `todoodle done 2` to finish task 2 directly. IDs stay attached
+to tasks as they move.
 
 With no arguments you stay in the interactive list. Enter starts a new
 task and Enter saves it. Try `t` for a subtask, Space to toggle completion,
