@@ -10,3 +10,7 @@ coverage/
 # Local task data when TODOODLE_HOME points inside the project
 tasks.json
 tasks.json.*
+
+# Share the Graphify graph; keep reports, caches and build metadata local.
+/graphify-out/*
+!/graphify-out/graph.json
