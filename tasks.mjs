@@ -48,19 +48,46 @@ function orderedSiblings(tasks, sortMode, progress) {
   });
 }
 
-export function rowsForDay(tasks, day, sortMode = 'az') {
-  const roots = tasks.filter((task) => task.day === day);
-  const progress = new Map();
-  function measureProgress(task) {
-    let completedChildren = 0;
-    for (const child of task.children) {
-      if (measureProgress(child) === 'done') completedChildren += 1;
-    }
-    const status = completedChildren > 0 && completedChildren === task.children.length ? 'done' : task.status;
-    progress.set(task, { status, completedChildren });
-    return status;
+function measureProgress(task, progress) {
+  let completedChildren = 0;
+  for (const child of task.children) {
+    if (measureProgress(child, progress).status === 'done') completedChildren += 1;
   }
-  for (const task of roots) measureProgress(task);
+  const status = completedChildren > 0 && completedChildren === task.children.length ? 'done' : task.status;
+  const result = { status, completedChildren };
+  progress?.set(task, result);
+  return result;
+}
+
+export function findTask(tasks, id) {
+  const number = String(id);
+  function visit(siblings, parent, root, depth) {
+    for (const task of siblings) {
+      if (String(task.number) === number) {
+        return { task, siblings, parent, root: root ?? task, depth, ...measureProgress(task) };
+      }
+      if (task.children.length) {
+        const found = visit(task.children, task, root ?? task, depth + 1);
+        if (found) return found;
+      }
+    }
+  }
+  return visit(tasks, null, null, 0);
+}
+
+export function rowsForDay(tasks, day, sortMode = 'az') {
+  return rowsForRoots(tasks, tasks.filter(task => task.day === day), sortMode);
+}
+
+export function rowsForAllDays(tasks) {
+  const groups = Map.groupBy(tasks, task => task.day);
+  return [...groups.keys()].sort().flatMap(day => rowsForRoots(tasks, groups.get(day), 'az'));
+}
+
+// Keep the full root array as siblings so mutations affect the original tree.
+function rowsForRoots(tasks, roots, sortMode) {
+  const progress = new Map();
+  for (const task of roots) measureProgress(task, progress);
 
   const rows = [];
   function visit(task, siblings, parent, root, depth) {

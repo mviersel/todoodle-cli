@@ -1,7 +1,7 @@
 import { closeSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { copyTaskToDay, createTask, insertChild, parseTitle, rowsForDay, shiftDay } from './tasks.mjs';
+import { copyTaskToDay, createTask, findTask, insertChild, parseTitle, rowsForAllDays, shiftDay } from './tasks.mjs';
 
 const file = join(process.env.TODOODLE_HOME || join(homedir(), '.config', 'todoodle-cli'), 'tasks.json');
 
@@ -42,11 +42,11 @@ export function change(action) {
 }
 
 export function allRows(data) {
-  return [...new Set(data.tasks.map(t => t.day))].sort().flatMap(day => rowsForDay(data.tasks, day));
+  return rowsForAllDays(data.tasks);
 }
 
 export function find(data, id) {
-  const row = allRows(data).find(r => String(r.task.number) === String(id));
+  const row = findTask(data.tasks, id);
   if (!row) throw Error(`No task with ID ${id}`);
   return row;
 }

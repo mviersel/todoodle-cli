@@ -4,7 +4,53 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { label, listLines } from './store.mjs';
+import { add, allRows, find, label, listLines } from './store.mjs';
+import { setStatus } from './tasks.mjs';
+
+test('lookup preserves nested progress and reopening a completed parent resets descendants', () => {
+  const data = { next: 1, tasks: [] };
+  const day = '2028-03-01';
+  const root = add(data, 'Release', day);
+  const parent = add(data, 'Documentation', day, false, root.number);
+  const leaf = add(data, 'x README', day, false, parent.number);
+  const other = add(data, 'Tests', day, false, root.number);
+
+  const nested = find(data, String(leaf.number));
+  assert.equal(nested.task, leaf);
+  assert.equal(nested.parent, parent);
+  assert.equal(nested.root, root);
+  assert.equal(nested.depth, 2);
+  assert.equal(find(data, root.number).completedChildren, 1);
+  assert.equal(find(data, root.number).status, 'todo');
+  setStatus(find(data, other.number), 'done');
+  const completed = find(data, root.number);
+  assert.equal(root.status, 'todo');
+  assert.equal(completed.status, 'done');
+  assert.equal(completed.completedChildren, 2);
+  setStatus(completed, 'todo');
+  assert.equal(leaf.status, 'todo');
+  assert.equal(other.status, 'todo');
+  assert.equal(find(data, root.number).completedChildren, 0);
+});
+
+test('allRows orders days and siblings while lookup returns live arrays for deletion', () => {
+  const data = { next: 1, tasks: [] };
+  const later = add(data, 'Later', '2028-03-01');
+  const root = add(data, 'Zebra', '2028-02-29');
+  const child = add(data, 'Child', root.day, false, root.number);
+  const first = add(data, 'Apple', root.day);
+  const rows = allRows(data);
+  assert.deepEqual(rows.map(r => r.task.number), [first.number, root.number, child.number, later.number]);
+  assert.equal(rows[1].siblings, data.tasks);
+  assert.equal(rows[2].siblings, root.children);
+  for (const task of [child, root]) {
+    const row = find(data, task.number);
+    assert.equal(row.siblings, task === child ? root.children : data.tasks);
+    row.siblings.splice(row.siblings.indexOf(row.task), 1);
+    assert.throws(() => find(data, task.number), /No task with ID/);
+  }
+  assert.deepEqual(data.tasks, [later, first]);
+});
 
 test('hiding IDs removes the column but preserves subtask indentation', () => {
   const row = { task: { number: 42, title: 'Read' }, depth: 1, status: 'todo' };
