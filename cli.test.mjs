@@ -6,6 +6,40 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { add, allRows, find, label, listLines } from './store.mjs';
 import { setStatus } from './tasks.mjs';
+import { buildView } from './ui.mjs';
+import { render } from './render.mjs';
+
+test('search and picker resolve selection without mutating UI state during rendering', () => {
+  const data = { next: 1, tasks: [] };
+  const day = '2028-03-01';
+  add(data, 'x Finished', day);
+  add(data, 'Read', '2028-03-02');
+  const state = Object.freeze({ day, selected: 1, mode: 'Search', text: 'rea', message: '', showIds: true });
+  const screen = { columns: 80, height: 20, today: day, color: false };
+  const view = buildView(data, state);
+  assert.equal(view.rows[view.index].task.number, 2);
+  const output = render(state, view, screen);
+  assert.match(output, /All days/);
+  assert.match(output, /› 2028-03-02\s+2  \[ \]   Read/);
+  assert.match(output, /Search: rea▏/);
+  assert.equal(render(state, view, screen), output);
+
+  const picker = { ...state, mode: '', picker: 'done' };
+  const prompt = render(picker, buildView(data, picker), screen);
+  assert.match(prompt, /Complete   1 tasks/);
+  assert.doesNotMatch(prompt, /Finished/);
+});
+
+test('details rendering keeps the cursor visible without modifying editor fields', () => {
+  const fields = [['A'], [...'abc'], [...'def']];
+  const state = { day: '2028-03-01', details: { fields, line: 2, col: 1 }, message: '' };
+  const view = buildView({ tasks: [] }, state);
+  const output = render(state, view, { columns: 40, height: 10, today: state.day, color: true });
+  assert.match(output, /Notes: abc/);
+  assert.match(output, /d▏ef/);
+  assert.doesNotMatch(output, /Title: A/);
+  assert.deepEqual(fields[2], [...'def']);
+});
 
 test('lookup preserves nested progress and reopening a completed parent resets descendants', () => {
   const data = { next: 1, tasks: [] };
