@@ -1,7 +1,7 @@
 import { closeSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { copyTaskToDay, createTask, findTask, insertChild, parseTitle, rowsForAllDays, shiftDay } from './tasks.mjs';
+import { copyTaskToDay, createTask, displayDay, findTask, insertChild, parseTitle, rowsForAllDays, shiftDay } from './tasks.mjs';
 
 const file = join(process.env.TODOODLE_HOME || join(homedir(), '.config', 'todoodle-cli'), 'tasks.json');
 
@@ -73,7 +73,7 @@ export function add(data, text, day, priority, parent) {
 
 export function copy(data, task, day) {
   const target = shiftDay(day, 1);
-  if (!copyTaskToDay(data.tasks, task, target)) throw Error('Already copied to ' + target);
+  if (!copyTaskToDay(data.tasks, task, target)) throw Error('Already copied to ' + displayDay(target));
   function numberCopy(item) {
     item.number = data.next++;
     item.children.forEach(numberCopy);
@@ -93,7 +93,7 @@ export function idColumnWidth(rows) {
 
 export function listLines(rows, across) {
   const width = idColumnWidth(rows);
-  const lines = rows.map(row => (across ? row.root.day + ' ' : '') + label(row, width));
+  const lines = rows.map(row => (across ? displayDay(row.root.day) + ' ' : '') + label(row, width));
   const end = lines.reduce((max, line) => Math.max(max, [...line].length), 0);
   return lines.map((line, i) => rows[i].task.notes?.trim()
     ? line + ' '.repeat(end - [...line].length + 2) + '✎' : line);

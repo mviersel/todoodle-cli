@@ -20,7 +20,7 @@ test('search and picker resolve selection without mutating UI state during rende
   assert.equal(view.rows[view.index].task.number, 2);
   const output = render(state, view, screen);
   assert.match(output, /All days/);
-  assert.match(output, /› 2028-03-02\s+2  \[ \]   Read/);
+  assert.match(output, /› Thu 2028-03-02\s+2  \[ \]   Read/);
   assert.match(output, /Search: rea▏/);
   assert.equal(render(state, view, screen), output);
 
@@ -35,6 +35,7 @@ test('details rendering keeps the cursor visible without modifying editor fields
   const state = { day: '2028-03-01', details: { fields, line: 2, col: 1 }, message: '' };
   const view = buildView({ tasks: [] }, state);
   const output = render(state, view, { columns: 40, height: 10, today: state.day, color: true });
+  assert.match(output, /Today · Wed 2028-03-01/);
   assert.match(output, /Notes: abc/);
   assert.match(output, /d▏ef/);
   assert.doesNotMatch(output, /Title: A/);
@@ -132,7 +133,7 @@ test('copies have different IDs; search spans days', t => {
   const run = sandbox(t);
   run('add', '> Read', '--date', '2028-02-28');
   assert.match(run('list', '--date', '2028-02-28'), /\[>\]   Read/);
-  assert.match(run('list', '--date', '2028-02-29'), /\[ \]   Read/);
+  assert.match(run('list', '--date', '2028-02-29'), /^Tue 2028-02-29\n.*\[ \]   Read/);
   run('done', '1');
   assert.match(run('list', '--date', '2028-02-28'), /\[x\]   Read/);
   const rows = JSON.parse(run('search', 'read', '--json'));

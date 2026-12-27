@@ -1,6 +1,6 @@
 import { emitKeypressEvents } from 'node:readline';
 import { stdin, stdout } from 'node:process';
-import { dateKey, rowsForDay, setStatus, shiftDay } from './tasks.mjs';
+import { dateKey, displayDay, rowsForDay, setStatus, shiftDay } from './tasks.mjs';
 import { add, allRows, change, copy, find, load, titleOf } from './store.mjs';
 import { render } from './render.mjs';
 
@@ -155,7 +155,7 @@ export function interactive(day, picker) {
         if (ch === '!') current.task.priority = !current.task.priority;
         else if (ch === '>') {
           copy(db, current.task, day);
-          state.message = 'Copied to ' + shiftDay(day, 1);
+          state.message = 'Copied to ' + displayDay(shiftDay(day, 1));
         } else setStatus(current, ch === '-' ? 'doing' : current.status === 'done' ? 'todo' : 'done');
       });
     }

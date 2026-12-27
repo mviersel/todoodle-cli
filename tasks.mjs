@@ -209,6 +209,12 @@ export function dateKey(date = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
+const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+export function displayDay(key) {
+  return `${weekdays[localDate(key).getDay()]} ${key}`;
+}
+
 export function localDate(key) {
   const [year, month, day] = key.split('-').map(Number);
   const date = new Date(0);

@@ -1,4 +1,5 @@
 import { idColumnWidth, label } from './store.mjs';
+import { displayDay } from './tasks.mjs';
 
 const shortcuts = [
   'j/k or ↑↓   Select task', 'h/l or ←→   Change day', 'g           Today',
@@ -30,7 +31,7 @@ export function render(state, view, { columns, height, today, color }) {
   const width = Math.max(1, Math.min(88, columns - 4));
   const rule = dim('─'.repeat(width));
   const idWidth = showIds ? idColumnWidth(rows) : 0;
-  const title = action || (mode === 'Search' ? 'All days' : (day === today ? 'Today · ' : '') + day);
+  const title = action || (mode === 'Search' ? 'All days' : (day === today ? 'Today · ' : '') + displayDay(day));
   const lines = ['', `  ${accent('todoodle')}   ${title}   ${dim(`${rows.length} tasks`)}`, '  ' + rule];
   const size = Math.max(1, height - 8);
   const offset = Math.max(0, Math.min(index - Math.floor(size / 2), rows.length - size));
@@ -38,7 +39,7 @@ export function render(state, view, { columns, height, today, color }) {
   else if (mode === 'Help') lines.push(...shortcuts.map(s => '  ' + s));
   else if (!rows.length) lines.push(dim(across ? '  No matching tasks.' : '  Nothing here yet. Press Enter to add a task.'));
   else for (const row of rows.slice(offset, offset + size)) {
-    const titleLine = (across ? row.root.day + '  ' : '') + label(row, idWidth);
+    const titleLine = (across ? displayDay(row.root.day) + '  ' : '') + label(row, idWidth);
     // Position by terminal column so wide characters don't shift the pencil.
     const note = row.task.notes?.trim() ? '  ✎' : '';
     const line = titleLine + `\x1b[${width}G\x1b[K` + note;
