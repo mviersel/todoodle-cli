@@ -7,6 +7,10 @@ export const STATUSES = {
 const statusOrder = Object.keys(STATUSES);
 const alphabetical = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
+export function byTitle(a, b) {
+  return alphabetical.compare(a.title, b.title);
+}
+
 export function parseTitle(text) {
   const trimmed = text.trimStart();
   const match = trimmed.match(/^([-!>x])\s+/);
@@ -42,8 +46,9 @@ function orderedSiblings(tasks, sortMode, progress) {
   return [...tasks].sort((a, b) => {
     const completionOrder = Number(progress.get(b).status === 'done') - Number(progress.get(a).status === 'done');
     if (completionOrder || sortMode === 'manual') return completionOrder;
-    if (a.priority || b.priority) return Number(Boolean(b.priority)) - Number(Boolean(a.priority));
-    const order = alphabetical.compare(a.title, b.title);
+    const priorityOrder = Number(Boolean(b.priority)) - Number(Boolean(a.priority));
+    if (priorityOrder) return priorityOrder;
+    const order = byTitle(a, b);
     return sortMode === 'za' ? -order : order;
   });
 }

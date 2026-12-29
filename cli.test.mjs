@@ -116,6 +116,95 @@ function sandbox(t) {
   });
 }
 
+test('collections persist alongside tasks with independent IDs and literal titles', t => {
+  const run = sandbox(t);
+  run('add', 'Walk');
+  run('collection', 'Books read', 'add', 'Dune', '--date', '2028-03-01');
+  run('collection', 'books read', 'add', 'Atlas', '--date', '2028-02-29');
+  run('collection', 'Books read', 'add', '> New', '--date', '2028-03-01');
+  run('add', 'Coffee');
+  assert.deepEqual(JSON.parse(run('collections', '--json')), [{ title: 'Books read', count: 3 }]);
+  const entries = JSON.parse(run('collection', 'Books read', '--json'));
+  assert.deepEqual(entries.map(e => e.title), ['> New', 'Atlas', 'Dune']);
+  assert.match(run('collection', 'Books read'), /2028-02-29  Atlas/);
+  assert.deepEqual(JSON.parse(run('search', 'Dune', '--json')), []);
+  assert.deepEqual(JSON.parse(run('open', '--json')).map(r => r.id).sort(), [1, 2]);
+});
+
+test('checklist format persists per collection and stays separate from tasks', t => {
+  const run = sandbox(t);
+  run('collection', 'Packing', 'add', 'Passport', '--checklist');
+  run('collection', 'Packing', 'add', 'Tickets');
+  run('collection', 'Books', 'add', 'Dune');
+  assert.match(run('collections'), /Packing  0\/2 checked/);
+  assert.deepEqual(JSON.parse(run('collections', '--json')).map(c => c.title), ['Books', 'Packing']);
+  assert.match(run('collection', 'Packing'), /\[ \] Passport/);
+  assert.deepEqual(JSON.parse(run('collection', 'Packing', '--json')).map(e => e.checked), [false, false]);
+  assert.doesNotMatch(run('collection', 'Books'), /\[ \]/);
+  assert.deepEqual(JSON.parse(run('open', '--json')), []);
+});
+
+test('checked entries float to the top and retain selection until unchecked', () => {
+  const collection = { id: 'list', checklist: true, entries: ['Zebra', 'Book 10', 'apple', 'Book 2']
+    .map(title => ({ id: title, title })) };
+  const data = { collections: [collection] };
+  const state = { browser: { id: 'list', selected: 'Zebra' } };
+  const view = () => buildView(data, state);
+  const titles = () => view().rows.map(r => r.title);
+  assert.deepEqual(titles(), ['apple', 'Book 2', 'Book 10', 'Zebra']);
+  collection.entries[0].checked = true;
+  assert.equal(view().index, 0);
+  collection.entries[1].checked = true;
+  assert.deepEqual(titles(), ['Book 10', 'Zebra', 'apple', 'Book 2']);
+  collection.entries[0].checked = false;
+  assert.equal(view().index, 3);
+  collection.checklist = false;
+  assert.deepEqual(titles(), ['apple', 'Book 2', 'Book 10', 'Zebra']);
+});
+
+test('daily tasks and subtasks sort completed first, then by priority and title', () => {
+  const data = { next: 1, tasks: [] };
+  const day = '2028-03-01';
+  const parent = add(data, 'Apple', day);
+  for (const id of [undefined, parent.number]) {
+    for (const title of ['! Zoo', '! Book', 'x Zebra', 'x Desk']) add(data, title, day, false, id);
+  }
+  const ordered = ['Desk', 'Zebra', 'Book', 'Zoo'];
+  assert.deepEqual(allRows(data).map(r => r.task.title), [...ordered, 'Apple', ...ordered]);
+});
+
+test('checked entries show progress only in checklist mode', () => {
+  const collection = { id: 'a', title: 'Packing', checklist: true, entries: [
+    { title: 'Passport', id: 'b', checked: true, day: '2028-03-01' },
+  ] };
+  const state = { browser: { id: 'a' }, message: '' };
+  const draw = () => render(state, buildView({ collections: [collection] }, state), { columns: 80, height: 20 });
+  assert.match(draw(), /1\/1 checked/);
+  assert.match(draw(), /\[x\] Passport/);
+  collection.checklist = false;
+  assert.doesNotMatch(draw(), /\[x\]|checked/);
+});
+
+test('invalid additions leave no empty collection', t => {
+  const run = sandbox(t);
+  assert.throws(() => run('collection', 'Books', 'add', 'Dune', '--date', '2027-02-29'));
+  assert.throws(() => run('collection', 'Books', 'add', ' '));
+  assert.throws(() => run('collection', 'Books'));
+  assert.deepEqual(JSON.parse(run('collections', '--json')), []);
+});
+
+test('collection search includes notes and renders dates without task controls', () => {
+  const data = { collections: [{ id: 'a', title: 'Books', entries: [
+    { title: 'Dune', id: 'b', notes: 'Arrakis', day: '2028-03-01' },
+    { title: 'Other', id: 'c', notes: '', day: '2028-03-02' },
+  ] }] };
+  const state = { browser: { id: 'a' }, mode: 'Search', text: 'arrakis', showIds: true, message: '' };
+  const output = render(state, buildView(data, state), { columns: 80, height: 20 });
+  assert.match(output, /Books   1 entry/);
+  assert.match(output, /› Dune.*✎  2028-03-01/);
+  assert.doesNotMatch(output, /Other|tasks|\[ \]/);
+});
+
 test('IDs survive sorting and status changes', t => {
   const run = sandbox(t);
   run('add', 'Walk');

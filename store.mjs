@@ -51,9 +51,9 @@ export function find(data, id) {
   return row;
 }
 
-export function titleOf(text) {
+export function titleOf(text, kind = 'task') {
   const title = text.replace(/[\x00-\x1f\x7f-\x9f]/g, ' ').trim();
-  if (!title) throw Error('Enter a task title');
+  if (!title) throw Error(`Enter a ${kind} title`);
   return title;
 }
 

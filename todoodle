@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
-import { dateKey, displayDay, localDate, rowsForDay, setStatus, shiftDay } from './tasks.mjs';
+import { dateKey, displayDay, rowsForDay, setStatus, shiftDay } from './tasks.mjs';
+import { collectionCommand, validDay } from './collections.mjs';
 import { add, allRows, change, find, listLines, load } from './store.mjs';
 import { interactive } from './ui.mjs';
 
@@ -13,10 +14,14 @@ todoodle search "milk"           Search titles across all days
 todoodle done [ID]               Finish a task (omit ID for a picker)
 todoodle start [ID]              Mark in progress
 todoodle undo [ID]               Reopen
+todoodle collections             List collections and entry counts
+todoodle collection NAME         Print entries A–Z, checked first
+todoodle collection NAME add TITLE [--date YYYY-MM-DD]  Create if needed
+                                 Use --checklist to create a checklist
 
 Dates: --tomorrow (-t) or --date YYYY-MM-DD for add, list or the TUI.
 Lists: --json for structured output. IDs stay the same after sorting.
-TUI: press i to toggle task IDs, ? for shortcuts, q to quit.`;
+TUI: press c for collections, i to toggle task IDs, ? for shortcuts, q to quit.`;
 
 function main() {
   const { values, positionals: [cmd, ...args] } = parseArgs({
@@ -25,9 +30,12 @@ function main() {
       help: { type: 'boolean', short: 'h' }, json: { type: 'boolean' },
       tomorrow: { type: 'boolean', short: 't' }, date: { type: 'string' },
       priority: { type: 'boolean', short: 'p' },
+      checklist: { type: 'boolean' },
     },
   });
   if (values.help || cmd === 'help') return console.log(help);
+  if (cmd === 'collection' || cmd === 'collections') return collectionCommand(cmd, args, values);
+  if (values.checklist) throw Error('Use --checklist with collection NAME add TITLE');
   const today = dateKey();
   const dates = new Map([['today', today], ['tomorrow', shiftDay(today, 1)], ['yesterday', shiftDay(today, -1)]]);
   const states = new Map([['done', 'done'], ['start', 'doing'], ['undo', 'todo']]);
@@ -38,7 +46,7 @@ function main() {
   if (values.tomorrow && values.date !== undefined) throw Error('Choose one date');
   if ((values.tomorrow || values.date !== undefined) && ![undefined, 'list', 'add'].includes(cmd)) throw Error('Use date options with add, list or the TUI');
   const day = values.date ?? (values.tomorrow ? dates.get('tomorrow') : dates.get(cmd) ?? today);
-  if (!/^\d{4}-\d\d-\d\d$/.test(day) || dateKey(localDate(day)) !== day) throw Error('Expected a valid YYYY-MM-DD date');
+  validDay(day);
   if (cmd === 'add') {
     const task = change(data => add(data, args.join(' '), day, values.priority));
     return console.log(`Added #${task.number} to ${displayDay(day)}: ${task.title}`);

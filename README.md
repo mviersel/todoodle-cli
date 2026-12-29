@@ -63,6 +63,42 @@ todoodle search weekend
 todoodle open --json | less
 ```
 
+## Collections
+
+Press `c` from a daily list to keep records such as books read or gift ideas.
+Press `n` for a plain list or `N` for a checklist, type a collection name
+and press Enter to create and open it.
+Enter opens an existing collection or adds an entry inside one. Esc goes
+back one level, returning to the day you were viewing.
+
+In a checklist, Space or `x` checks or unchecks the selected entry.
+Press `C` on a collection or inside it to switch between the two formats.
+Switching to a plain list hides checkmarks and preserves them for later.
+
+Collection names and entries sort A–Z. Checked entries float to the top,
+with each group sorted A–Z. Daily tasks and subtasks also show completed
+items first, then sort by priority and title within each group.
+
+Entries default to today's local date. Use `D` to
+change the date (`YYYY-MM-DD`), `E` to edit notes and title (Ctrl+S saves),
+and `/` to search titles, notes or dates within the collection. Use `e` to
+rename a collection or entry, and `d` then `y` to delete it. Deleting a
+collection removes all its entries.
+
+```sh
+tdl collection "Books read" add "Dune"
+tdl collection "Packing" add "Passport" --checklist
+tdl collection "Books read" add "The Hobbit" --date 2025-11-30
+tdl collections
+tdl collection "Books read"
+tdl collection "Books read" --json
+```
+
+The first `add` creates the collection. Names are case-insensitive.
+Collections share `tasks.json` with daily lists but have their own IDs
+and stay out of task searches and daily counts. Checkmarks are independent
+of daily tasks.
+
 ## How it works
 
 - `todoodle` is the executable. Follow `parseArgs` through `main()` to see
