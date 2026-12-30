@@ -14,7 +14,7 @@ const shortcuts = [
 
 const collectionShortcuts = [
   'Shift+N     New checklist', 'Shift+C     Switch between plain list and checklist',
-  'Space / x   Check or uncheck an entry',
+  'Space / x   Check or uncheck an entry', '-           Mark in progress',
   'j/k or ↑↓   Select', 'n           New collection', 'Enter       Open collection or add entry',
   'e           Rename', 'Shift+E     Edit entry notes and title', 'Shift+D     Change date (YYYY-MM-DD)',
   'd           Delete with confirmation', '/           Search this list', 'Esc         Cancel or go back', 'q           Quit',
@@ -70,7 +70,7 @@ export function render(state, view, { columns, height, today, color }) {
   while (lines.length < height - 4) lines.push('');
   lines.push('  ' + rule);
   const hint = picker ? '↑↓ select   Enter confirm   i IDs   q quit'
-    : collection?.checklist ? 'Enter add  Space check  C plain list  E notes  / search  ? help  Esc back'
+    : collection?.checklist ? 'Enter add  Space check  - in progress  E notes  / search  ? help  Esc back'
     : collection ? 'Enter add  C checklist  e rename  E notes  D date  / search  ? help  Esc back'
     : browser ? 'n plain  N checklist  Enter open  C switch type  / search  ? help  Esc back'
     : 'Enter add  E notes  Space toggle  h/l day  c collections  / search  ? help  q quit';

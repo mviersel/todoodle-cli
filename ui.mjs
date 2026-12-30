@@ -3,7 +3,7 @@ import { stdin, stdout } from 'node:process';
 import { dateKey, displayDay, rowsForDay, setStatus, shiftDay } from './tasks.mjs';
 import { add, allRows, change, copy, find, load, titleOf } from './store.mjs';
 import { render } from './render.mjs';
-import { addEntry, collectionTitle, createCollection, orderedCollections, orderedEntries, validDay } from './collections.mjs';
+import { addEntry, collectionTitle, createCollection, orderedCollections, orderedEntries, updateEntryStatus, validDay } from './collections.mjs';
 
 function detailsEditor(task, lookup, kind) {
   const fields = [task.title, ...(task.notes ?? '').split(/\r?\n/)].map(s => [...s]);
@@ -126,12 +126,11 @@ function handleCollection(state, view, ch, key) {
       target.checklist = !target.checklist;
       return target.checklist;
     });
-    state.message = checklist ? 'Checklist enabled' : 'Plain collection · checkmarks preserved';
+    state.message = checklist ? 'Checklist enabled' : 'Plain collection · progress preserved';
   } else if (row) {
-    if (collection?.checklist && (ch === ' ' || ch === 'x')) change(db => {
+    if (collection?.checklist && [' ', 'x', '-'].includes(ch)) change(db => {
       if (!parent(db).checklist) throw Error('Checklist disabled elsewhere');
-      const entry = current(db);
-      entry.checked = !entry.checked;
+      updateEntryStatus(current(db), ch);
     });
     if (ch === 'd' || key.name === 'delete') state.mode = 'Delete';
     if (ch === 'e') { state.mode = 'Rename'; state.text = row.title; }

@@ -8,6 +8,7 @@ import { add, allRows, find, label, listLines } from './store.mjs';
 import { setStatus } from './tasks.mjs';
 import { buildView } from './ui.mjs';
 import { render } from './render.mjs';
+import { entryCount, entryLabel, orderedEntries, updateEntryStatus } from './collections.mjs';
 
 test('search and picker resolve selection without mutating UI state during rendering', () => {
   const data = { next: 1, tasks: [] };
@@ -171,6 +172,36 @@ test('daily tasks and subtasks sort completed first, then by priority and title'
   }
   const ordered = ['Desk', 'Zebra', 'Book', 'Zoo'];
   assert.deepEqual(allRows(data).map(r => r.task.title), [...ordered, 'Apple', ...ordered]);
+});
+
+test('in-progress checklist entries remain unfinished until completed', () => {
+  const entry = { title: 'Apple', checked: true };
+  const other = { title: 'Zebra', checked: true };
+  const list = { checklist: true, entries: [entry, other] };
+  updateEntryStatus(entry, '-');
+  assert.equal(entryLabel(list, entry), '[-] Apple');
+  assert.equal(entryCount(list), '1/2 checked');
+  assert.deepEqual(orderedEntries(list), [other, entry]);
+  list.checklist = false;
+  assert.equal(entryLabel(list, entry), 'Apple');
+  list.checklist = true;
+  assert.equal(entryLabel(list, entry), '[-] Apple');
+  updateEntryStatus(entry, ' ');
+  assert.equal(entryLabel(list, entry), '[x] Apple');
+  assert.equal(entryCount(list), '2/2 checked');
+  updateEntryStatus(entry, 'x');
+  assert.equal(entryLabel(list, entry), '[ ] Apple');
+});
+
+test('invalid checklist statuses fall back to the legacy checked flag without changing entries', () => {
+  const entries = [
+    Object.freeze({ title: 'Apple', status: 'invalid' }),
+    Object.freeze({ title: 'Bread', status: 'constructor', checked: true }),
+    Object.freeze({ title: 'Milk', status: ['done'] }),
+  ];
+  const list = { checklist: true, entries };
+  assert.deepEqual(entries.map(entry => entryLabel(list, entry)), ['[ ] Apple', '[x] Bread', '[ ] Milk']);
+  assert.equal(entryCount(list), '1/3 checked');
 });
 
 test('checked entries show progress only in checklist mode', () => {

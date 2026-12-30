@@ -71,9 +71,11 @@ and press Enter to create and open it.
 Enter opens an existing collection or adds an entry inside one. Esc goes
 back one level, returning to the day you were viewing.
 
-In a checklist, Space or `x` checks or unchecks the selected entry.
+In a checklist, press `-` to mark the selected entry in progress `[-]`.
+It stays with the unfinished entries until you press Space or `x` to
+complete it `[x]`. Press Space or `x` again to reopen it `[ ]`.
 Press `C` on a collection or inside it to switch between the two formats.
-Switching to a plain list hides checkmarks and preserves them for later.
+Switching to a plain list hides progress and preserves it for later.
 
 Collection names and entries sort A–Z. Checked entries float to the top,
 with each group sorted A–Z. Daily tasks and subtasks also show completed

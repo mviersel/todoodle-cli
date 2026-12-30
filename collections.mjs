@@ -1,4 +1,4 @@
-import { byTitle, dateKey, localDate } from './tasks.mjs';
+import { byTitle, dateKey, localDate, STATUSES } from './tasks.mjs';
 import { change, load, titleOf } from './store.mjs';
 
 export function validDay(day) {
@@ -34,21 +34,36 @@ export function orderedCollections(data) {
   return (data.collections ?? []).toSorted(byTitle);
 }
 
+// Older checklists stored only a checked flag.
+function entryStatus(entry) {
+  if (typeof entry.status === 'string' && Object.hasOwn(STATUSES, entry.status)) return entry.status;
+  return entry.checked ? 'done' : 'todo';
+}
+
+function isChecked(entry) {
+  return entryStatus(entry) === 'done';
+}
+
+export function updateEntryStatus(entry, key) {
+  entry.status = key === '-' ? 'doing' : isChecked(entry) ? 'todo' : 'done';
+  delete entry.checked;
+}
+
 export function orderedEntries(collection) {
   if (!collection.checklist) return collection.entries.toSorted(byTitle);
   return collection.entries.toSorted((a, b) =>
-    Number(Boolean(b.checked)) - Number(Boolean(a.checked)) || byTitle(a, b));
+    Number(isChecked(b)) - Number(isChecked(a)) || byTitle(a, b));
 }
 
 export function entryCount(collection, entries = collection.entries) {
   const n = entries.length;
-  if (collection.checklist) return `${entries.filter(e => e.checked).length}/${n} checked`;
+  if (collection.checklist) return `${entries.filter(isChecked).length}/${n} checked`;
   return `${n} ${n === 1 ? 'entry' : 'entries'}`;
 }
 
 export function entryLabel(collection, entry) {
   if (!collection.checklist) return entry.title;
-  return `${entry.checked ? '[x]' : '[ ]'} ${entry.title}`;
+  return `[${STATUSES[entryStatus(entry)].marker || ' '}] ${entry.title}`;
 }
 
 export function collectionCommand(cmd, args, options) {
@@ -62,7 +77,7 @@ export function collectionCommand(cmd, args, options) {
     const rows = orderedCollections(load());
     if (options.json) return console.log(JSON.stringify(rows.map(c => ({
       title: c.title, count: c.entries.length,
-      ...(c.checklist && { checklist: true, checked: c.entries.filter(e => e.checked).length }),
+      ...(c.checklist && { checklist: true, checked: c.entries.filter(isChecked).length }),
     })), null, 2));
     for (const row of rows) console.log(`${row.title}  ${entryCount(row)}`);
     if (!rows.length) console.log('No collections. Try todoodle collection "Books read" add "Dune"');
@@ -82,8 +97,10 @@ export function collectionCommand(cmd, args, options) {
   const collection = named(load(), title);
   if (!collection) throw Error(`No collection named ${title}`);
   const entries = orderedEntries(collection);
-  if (options.json) return console.log(JSON.stringify(entries.map(({ checked, ...entry }) =>
-    collection.checklist ? { ...entry, checked: Boolean(checked) } : entry), null, 2));
+  if (options.json) return console.log(JSON.stringify(entries.map(entry => {
+    const { checked, status, ...fields } = entry;
+    return collection.checklist ? { ...fields, checked: isChecked(entry), status: entryStatus(entry) } : fields;
+  }), null, 2));
   console.log(`${collection.title} · ${entryCount(collection)}`);
   for (const entry of entries) console.log(`${entry.day}  ${entryLabel(collection, entry)}${entry.notes ? '  ✎' : ''}`);
 }
